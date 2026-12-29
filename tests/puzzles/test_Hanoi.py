@@ -1,3 +1,4 @@
+import itertools
 import pytest
 import json
 
@@ -98,6 +99,49 @@ def testSolver():
     solver.solve()
 
     assert solver.getRemoteness(Hanoi.fromString("R_A_3_3_A--B--C--")) == 7
+
+
+def testNumPositions():
+    """Tests that numPositions matches the exact number of distinct hashes."""
+    expected = {
+        "1_0": 1,
+        "1_3": 1,
+        "2_0": 1,
+        "2_3": 8,
+        "3_0": 1,
+        "3_1": 2,
+        "3_2": 5,
+        "3_3": 14,
+        "3_4": 41,
+        "3_8": 3281,
+        "4_1": 2,
+        "4_2": 5,
+        "4_3": 15,
+        "4_4": 51,
+        "4_8": 11051,
+        "5_4": 52,
+    }
+    for variant, count in expected.items():
+        assert Hanoi(variant).numPositions == count
+
+    for r in range(1, 6):
+        for d in range(0, 5):
+            puzzle = Hanoi(f"{r}_{d}")
+            distinct_hashes = set()
+            for assignment in itertools.product(range(r), repeat=d):
+                rods = [0] * r
+                for disk, rod_idx in enumerate(assignment):
+                    rods[rod_idx] |= 1 << disk
+                state = Hanoi(f"{r}_{d}")
+                state.rods = rods
+                distinct_hashes.add(hash(state))
+            assert puzzle.numPositions == len(distinct_hashes)
+
+    for variant in ["3_1", "3_2", "3_3", "3_4", "4_1", "4_2", "4_3", "4_4"]:
+        puzzle = Hanoi(variant)
+        solver = GeneralSolver(puzzle)
+        solver.solve()
+        assert puzzle.numPositions == len(solver._remoteness)
 
 
 # Server methods
