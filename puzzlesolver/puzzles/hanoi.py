@@ -6,6 +6,8 @@ Date: April 2, 2020
 Description: See https://en.wikipedia.org/wiki/Tower_of_Hanoi
 """
 
+import math
+
 from . import ServerPuzzle
 from ..util import *
 
@@ -16,6 +18,25 @@ def ffs(num):
     output = (num & -num).bit_length() - 1
     output = output if output != -1 else float('inf')
     return output
+
+def _stirling_second_kind(n, k):
+    """Helper function to compute the Stirling number of the second kind S(n, k),
+    the number of ways to partition n labeled elements into k nonempty unlabeled subsets.
+    """
+    if k < 0 or k > n:
+        return 0
+    if n == 0 and k == 0:
+        return 1
+    if k == 0:
+        return 0
+    total = 0
+    for i in range(1, k + 1):
+        term = math.comb(k, i) * (i ** n)
+        if (k - i) % 2:
+            total -= term
+        else:
+            total += term
+    return total // math.factorial(k)
 
 class Hanoi(ServerPuzzle):
 
@@ -57,12 +78,28 @@ class Hanoi(ServerPuzzle):
 
     @property
     def numPositions(self):
-        """Returns the upperbound number of possible hashes
+        """Returns the exact number of possible hashes.
+
+        Because __hash__ leaves the goal rod fixed and sorts the remaining
+        (rod_variant - 1) rods in descending order, each distinct hash
+        corresponds to placing a subset of the d disks on the distinguished
+        goal rod and partitioning the remaining disks into at most (r - 1)
+        nonempty unlabeled rods. Equivalently, adding a sentinel element for
+        the goal rod maps each distinct hash bijectively to a partition of
+        (d + 1) labeled elements into at most r nonempty unlabeled subsets:
+
+            sum_{k=1}^{min(d + 1, r)} S(d + 1, k)
+
+        where S(n, k) is the Stirling number of the second kind.
 
         Outputs:
         - numPositions : int
         """
-        return self.rod_variant ** self.disk_variant
+        if self.rod_variant <= 0 or self.disk_variant < 0:
+            return 0
+        n = self.disk_variant + 1
+        max_k = min(n, self.rod_variant)
+        return sum(_stirling_second_kind(n, k) for k in range(1, max_k + 1))
 
     def __hash__(self):
         """Returns the reduced hash of the Puzzle
