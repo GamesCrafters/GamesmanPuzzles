@@ -60,35 +60,16 @@ def validate(puzzleid=None, variantid=None, position=None):
         except PuzzleException as e:
             abort(404, description=str(e))
 
-def format_time(seconds: float) -> str:
-    seconds = int(seconds)
-    return f"{seconds // 86400}d {(seconds % 86400) // 3600}h {(seconds % 3600) // 60}m {seconds % 60}s"
-
 @app.route('/health')
 def get_health():
-    cpu = _server_process.cpu_percent()
-    memory = _server_process.memory_percent()
-
-    issues = []
-    if cpu > 90:
-        issues.append(f"high CPU usage: {cpu:.2f}%")
-    if memory > 90:
-        issues.append(f"high memory usage: {memory:.2f}%")
-
-    status = 'degraded' if issues else 'ok'
-
-    body = {
-        'status': status,
-        'uptime': format_time(time.time() - start_time),
-        'cpu_usage': f"{cpu:.2f}%",
-        'memory_usage': f"{memory:.2f}%",
+    # Liveness only: answering at all means the server is up. Whether solved
+    # data can be read is checked by the canaries in UWAPI's /health/.
+    return {
+        'status': 'ok',
+        'uptimeSeconds': int(time.time() - start_time),
+        'rssMb': round(_server_process.memory_info().rss / 2**20, 1),
         'timestamp': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     }
-
-    if issues:
-        body['issues'] = issues
-
-    return body, 503 if issues else 200
 
 
 @app.route('/<puzzle_id>/<variant_id>/start/', methods=['GET'])

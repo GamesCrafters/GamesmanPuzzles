@@ -42,11 +42,14 @@ class Tiltago(ServerPuzzle):
         self.lookup_table = {0:[1], 1:[0,4], 2:[3], 3:[2,4], 4:[1,3,5,7], 5:[4,6], 6:[5],
                              7:[4,8], 8:[7]}
 
-    def __hash__(self):    
-        import hashlib
-        mod=100000
-        hashed = hashlib.sha256(self._pos.encode()).hexdigest()
-        return int(hashed, 16) % mod
+    def __hash__(self):
+        # Hash is the cell of each ball, in order 1-5 (solved board -> 23456).
+        # No two balls share a cell, so no collisions.
+        digits = ""
+        for ball in "12345":
+            cell = self._pos.index(ball)
+            digits += str(cell)
+        return int(digits)
     
     @classmethod
     def getBoard(self, pos):
